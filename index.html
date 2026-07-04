@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Swiggy — Privacy & Consent Hub Prototype</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root{
+    --orange:#FC8019;
+    --orange-dark:#E06A00;
+    --charcoal:#282C3F;
+    --charcoal-soft:#5B5F73;
+    --green:#1BA672;
+    --green-tint:#E6F5EE;
+    --red:#C6392B;
+    --red-tint:#FBEAE7;
+    --tint:#FFF1E3;
+    --line:#ECECEF;
+    --bg:#FCFCFB;
+    --gray:#8A8E9E;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(circle at 30% 20%, #343850 0%, #20232f 55%, #16181f 100%);
+    display:flex; align-items:center; justify-content:center; flex-direction:column;
+    padding:32px 16px;
+  }
+  .caption{
+    color:#9AA0B4; font-size:13px; margin-bottom:18px; text-align:center; max-width:380px;
+    letter-spacing:.2px;
+  }
+  .caption b{ color:#fff; }
+  .phone{
+    width:380px; height:800px; background:#000; border-radius:44px; padding:12px;
+    box-shadow:0 30px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.04);
+    position:relative;
+  }
+  .screen-wrap{
+    width:100%; height:100%; background:var(--bg); border-radius:34px; overflow:hidden;
+    position:relative; display:flex; flex-direction:column;
+  }
+  .statusbar{
+    height:34px; display:flex; align-items:center; justify-content:space-between;
+    padding:0 22px; font-size:13px; font-weight:600; color:var(--charcoal); flex:0 0 auto; background:transparent;
+  }
+  .notch{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:150px; height:22px; background:#000; border-radius:0 0 16px 16px; z-index:50;
+  }
+  .app{ flex:1; overflow-y:auto; position:relative; }
+  .app::-webkit-scrollbar{ display:none; }
+  .screen{ display:none; height:100%; flex-direction:column; }
+  .screen.active{ display:flex; }
+  .px{ padding-left:20px; padding-right:20px; }
+
+  /* ---- generic bits ---- */
+  h1.h{ font-size:22px; font-weight:800; color:var(--charcoal); margin:0 0 6px; }
+  p.sub{ font-size:13.5px; color:var(--charcoal-soft); margin:0 0 22px; line-height:1.45; }
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    background:var(--orange); color:#fff; font-weight:700; font-size:15px;
+    border:none; border-radius:12px; padding:15px; width:100%; cursor:pointer;
+    transition:transform .1s ease, background .15s ease;
+  }
+  .btn:active{ transform:scale(.98); background:var(--orange-dark); }
+  .btn.ghost{ background:transparent; color:var(--charcoal); border:1.5px solid var(--line); font-weight:600; }
+  .btn.dark{ background:var(--charcoal); }
+  .btn.danger{ background:var(--red); }
+  .field{
+    width:100%; border:1.5px solid var(--line); border-radius:12px; padding:14px 16px;
+    font-size:15px; color:var(--charcoal); margin-bottom:14px; outline:none; background:#fff;
+  }
+  .field:focus{ border-color:var(--orange); }
+  .top-nav{
+    display:flex; align-items:center; gap:12px; padding:14px 20px 6px; flex:0 0 auto;
+  }
+  .back{
+    width:34px; height:34px; border-radius:50%; background:#fff; border:1.5px solid var(--line);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:16px; color:var(--charcoal);
+    flex:0 0 auto;
+  }
+  .top-nav .title{ font-size:16px; font-weight:800; color:var(--charcoal); }
+
+  /* ---- login/otp ---- */
+  .brand{ text-align:center; padding-top:60px; }
+  .brand .logo{
+    width:70px; height:70px; border-radius:20px; background:var(--orange);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 18px;
+    font-size:32px;
+  }
+  .brand h2{ color:#fff; font-size:24px; margin:0; }
+  .login-card{
+    background:#fff; border-radius:24px 24px 0 0; margin-top:auto; padding:28px 20px 34px;
+    box-shadow: 0 -8px 30px rgba(0,0,0,.08);
+  }
+  .otp-boxes{ display:flex; gap:10px; margin-bottom:22px; }
+  .otp-boxes div{
+    flex:1; height:52px; border:1.5px solid var(--line); border-radius:12px;
+    display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:700; color:var(--charcoal);
+    background:#fff;
+  }
+
+  /* ---- consent screen ---- */
+  .consent-card{
+    border:1.5px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px; background:#fff;
+  }
+  .consent-card.locked{ background:var(--tint); border-color:var(--tint); }
+  .consent-row{ display:flex; align-items:flex-start; gap:12px; }
+  .consent-icon{
+    width:38px; height:38px; border-radius:10px; background:var(--tint); flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center; font-size:18px;
+  }
+  .consent-card.locked .consent-icon{ background:#fff; }
+  .consent-text{ flex:1; }
+  .consent-text .t{ font-size:14.5px; font-weight:700; color:var(--charcoal); margin-bottom:3px; }
+  .consent-text .d{ font-size:12px; color:var(--charcoal-soft); line-height:1.4; }
+  .badge{
+    display:inline-block; font-size:10px; font-weight:800; color:var(--green); background:var(--green-tint);
+    padding:2px 8px; border-radius:20px; margin-left:6px; vertical-align:middle; letter-spacing:.3px;
+  }
+  /* toggle switch */
+  .toggle{
+    width:44px; height:26px; border-radius:20px; background:#DADCE3; position:relative; cursor:pointer;
+    flex:0 0 auto; transition:background .18s ease;
+  }
+  .toggle.on{ background:var(--green); }
+  .toggle .knob{
+    width:20px; height:20px; border-radius:50%; background:#fff; position:absolute; top:3px; left:3px;
+    transition:left .18s ease; box-shadow:0 1px 3px rgba(0,0,0,.25);
+  }
+  .toggle.on .knob{ left:21px; }
+  .toggle.locked{ cursor:default; opacity:.65; }
+
+  /* ---- home / listing ---- */
+  .home-header{ background:var(--charcoal); padding:16px 20px 18px; flex:0 0 auto; }
+  .loc-row{ display:flex; align-items:center; gap:6px; color:#fff; font-weight:700; font-size:14px; }
+  .loc-row span.gray{ color:#B7BACB; font-weight:500; font-size:12px; }
+  .search{
+    margin-top:12px; background:#fff; border-radius:10px; padding:11px 14px; font-size:13px; color:var(--gray);
+  }
+  .cat-row{ display:flex; gap:10px; padding:14px 20px; overflow-x:auto; flex:0 0 auto; }
+  .cat-pill{
+    flex:0 0 auto; background:var(--tint); color:var(--orange-dark); font-size:12.5px; font-weight:700;
+    padding:8px 14px; border-radius:20px; white-space:nowrap;
+  }
+  .rest-list{ padding:0 20px 20px; display:flex; flex-direction:column; gap:14px; }
+  .rest-card{
+    border:1.5px solid var(--line); border-radius:16px; overflow:hidden; cursor:pointer; background:#fff;
+  }
+  .rest-img{ height:110px; display:flex; align-items:center; justify-content:center; font-size:34px; }
+  .rest-body{ padding:12px 14px; }
+  .rest-body .n{ font-size:15px; font-weight:800; color:var(--charcoal); margin-bottom:3px; }
+  .rest-body .m{ font-size:12px; color:var(--charcoal-soft); }
+  .rest-body .rating{ color:var(--green); font-weight:700; }
+
+  .bottom-nav{
+    display:flex; border-top:1px solid var(--line); background:#fff; flex:0 0 auto; padding:8px 0 10px;
+  }
+  .nav-item{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px;
+    color:var(--gray); cursor:pointer; font-weight:700;
+  }
+  .nav-item.active{ color:var(--orange); }
+  .nav-item .ic{ font-size:19px; }
+
+  /* ---- cart / checkout ---- */
+  .cart-item{
+    display:flex; justify-content:space-between; align-items:center; padding:14px 0; border-bottom:1px solid var(--line);
+  }
+  .cart-item .n{ font-size:14px; font-weight:700; color:var(--charcoal); }
+  .cart-item .p{ font-size:14px; font-weight:700; color:var(--charcoal); }
+  .summary-row{ display:flex; justify-content:space-between; font-size:13.5px; color:var(--charcoal-soft); padding:6px 0; }
+  .summary-row.total{ color:var(--charcoal); font-weight:800; font-size:15px; border-top:1px dashed var(--line); margin-top:6px; padding-top:12px; }
+
+  /* modal */
+  .modal-overlay{
+    position:absolute; inset:0; background:rgba(20,22,32,.55); display:none; align-items:flex-end; z-index:100;
+    border-radius:34px;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal-sheet{
+    background:#fff; width:100%; border-radius:22px 22px 0 0; padding:26px 22px 30px; text-align:center;
+  }
+  .modal-sheet .ic-big{
+    width:56px; height:56px; border-radius:50%; background:var(--tint); display:flex; align-items:center;
+    justify-content:center; font-size:26px; margin:0 auto 14px;
+  }
+
+  /* ---- profile ---- */
+  .profile-head{ display:flex; align-items:center; gap:14px; padding:20px; }
+  .avatar{
+    width:56px; height:56px; border-radius:50%; background:var(--charcoal); color:#fff; font-weight:800;
+    font-size:20px; display:flex; align-items:center; justify-content:center;
+  }
+  .menu-item{
+    display:flex; align-items:center; gap:14px; padding:15px 20px; border-bottom:1px solid var(--line); cursor:pointer;
+  }
+  .menu-item .ic{
+    width:36px; height:36px; border-radius:10px; background:var(--tint); display:flex; align-items:center; justify-content:center; font-size:16px;
+  }
+  .menu-item .t{ flex:1; font-size:14.5px; font-weight:700; color:var(--charcoal); }
+  .menu-item .t .new{ font-size:9.5px; background:var(--green); color:#fff; padding:2px 7px; border-radius:20px; margin-left:8px; font-weight:800; vertical-align:middle; }
+  .menu-item .chev{ color:var(--gray); }
+
+  /* ---- privacy hub ---- */
+  .section-label{ font-size:11.5px; font-weight:800; color:var(--gray); letter-spacing:.5px; margin:22px 0 10px; text-transform:uppercase; }
+  .data-row{
+    display:flex; align-items:center; gap:12px; border:1.5px solid var(--line); border-radius:14px; padding:14px; margin-bottom:10px; cursor:pointer; background:#fff;
+  }
+  .data-row .ic{ width:38px; height:38px; border-radius:10px; background:var(--tint); display:flex; align-items:center; justify-content:center; font-size:17px; flex:0 0 auto;}
+  .data-row .t{ flex:1; }
+  .data-row .t .n{ font-size:14px; font-weight:700; color:var(--charcoal); }
+  .data-row .t .d{ font-size:11.5px; color:var(--charcoal-soft); margin-top:2px; }
+  .data-row.danger .ic{ background:var(--red-tint); }
+  .ledger{ border-left:2px solid var(--line); margin-left:8px; padding-left:16px; }
+  .ledger-item{ position:relative; padding-bottom:18px; }
+  .ledger-item:before{
+    content:''; position:absolute; left:-21px; top:2px; width:10px; height:10px; border-radius:50%; background:var(--green);
+  }
+  .ledger-item .n{ font-size:13px; font-weight:700; color:var(--charcoal); }
+  .ledger-item .d{ font-size:11px; color:var(--gray); margin-top:2px; }
+
+  /* stepper */
+  .stepper{ display:flex; align-items:center; margin:26px 0; }
+  .step{ display:flex; flex-direction:column; align-items:center; flex:1; }
+  .step .dot{ width:28px; height:28px; border-radius:50%; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; }
+  .step.pending .dot{ background:#DADCE3; color:#8A8E9E; }
+  .step .lbl{ font-size:10.5px; color:var(--charcoal-soft); margin-top:8px; text-align:center; font-weight:700; }
+  .step-line{ flex:1; height:2px; background:var(--green); margin-bottom:26px; }
+  .step-line.pending{ background:#DADCE3; }
+
+  .toast{
+    position:absolute; bottom:100px; left:20px; right:20px; background:var(--charcoal); color:#fff;
+    padding:14px 16px; border-radius:12px; font-size:13px; display:flex; align-items:center; gap:10px;
+    opacity:0; transform:translateY(10px); transition:all .25s ease; pointer-events:none; z-index:200;
+  }
+  .toast.show{ opacity:1; transform:translateY(0); }
+
+  .flex1{ flex:1; }
+  .center-col{ display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; padding:0 30px; }
+  .big-check{ width:84px; height:84px; border-radius:50%; background:var(--green-tint); display:flex; align-items:center; justify-content:center; font-size:40px; margin-bottom:20px; }
+</style>
+</head>
+<body>
+
+<div class="caption"><b>Swiggy — Privacy & Consent Hub</b><br/>Clickable prototype · happy path only · tap through the flow</div>
+
+<div class="phone">
+  <div class="notch"></div>
+  <div class="screen-wrap">
+    <div class="statusbar"><span>9:41</span><span>●●●● 5G 🔋</span></div>
+
+    <div class="app" id="app">
+
+      <!-- 1. LOGIN -->
+      <div class="screen active" data-screen="login" style="background:var(--charcoal);">
+        <div class="brand">
+          <div class="logo">🍲</div>
+          <h2>swiggy</h2>
+        </div>
+        <div class="login-card">
+          <h1 class="h">Log in or sign up</h1>
+          <p class="sub">We'll send you a one-time code to verify your number.</p>
+          <input class="field" value="+91 98765 43210" readonly />
+          <button class="btn" onclick="go('otp')">Continue</button>
+        </div>
+      </div>
+
+      <!-- 2. OTP -->
+      <div class="screen" data-screen="otp">
+        <div class="top-nav"><div class="back" onclick="go('login')">←</div></div>
+        <div class="px" style="padding-top:20px;">
+          <h1 class="h">Verify your number</h1>
+          <p class="sub">Enter the 4-digit code sent to +91 98765 43210</p>
+          <div class="otp-boxes"><div>4</div><div>2</div><div>0</div><div>1</div></div>
+          <button class="btn" onclick="go('consent')">Verify & continue</button>
+        </div>
+      </div>
+
+      <!-- 3. CONSENT -->
+      <div class="screen" data-screen="consent">
+        <div class="top-nav"><div class="title">Before you start ordering</div></div>
+        <div class="px flex1" style="padding-top:6px; padding-bottom:20px;">
+          <p class="sub">Here's exactly how we'll use your data. You're in control of everything below — you can change it anytime in Privacy & Data.</p>
+
+          <div class="consent-card locked">
+            <div class="consent-row">
+              <div class="consent-icon">🛵</div>
+              <div class="consent-text">
+                <div class="t">Order fulfilment <span class="badge">Required</span></div>
+                <div class="d">Your address, phone number and location, used to place and deliver your orders.</div>
+              </div>
+              <div class="toggle on locked"><div class="knob"></div></div>
+            </div>
+          </div>
+
+          <div class="consent-card">
+            <div class="consent-row">
+              <div class="consent-icon">🎯</div>
+              <div class="consent-text">
+                <div class="t">Personalisation</div>
+                <div class="d">Use your order history to recommend restaurants and dishes you might like.</div>
+              </div>
+              <div class="toggle" id="tg-personalisation" onclick="toggle(this)"><div class="knob"></div></div>
+            </div>
+          </div>
+
+          <div class="consent-card">
+            <div class="consent-row">
+              <div class="consent-icon">🔔</div>
+              <div class="consent-text">
+                <div class="t">Marketing communications</div>
+                <div class="d">Send offers and updates by SMS, email or push notification.</div>
+              </div>
+              <div class="toggle" id="tg-marketing" onclick="toggle(this)"><div class="knob"></div></div>
+            </div>
+          </div>
+
+          <div class="consent-card">
+            <div class="consent-row">
+              <div class="consent-icon">📢</div>
+              <div class="consent-text">
+                <div class="t">Sharing with ad partners</div>
+                <div class="d">Share a limited profile with advertising partners to show relevant ads elsewhere.</div>
+              </div>
+              <div class="toggle" id="tg-ads" onclick="toggle(this)"><div class="knob"></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="px" style="padding-bottom:24px;">
+          <button class="btn" onclick="go('home')">Confirm & continue</button>
+        </div>
+      </div>
+
+      <!-- 4. HOME -->
+      <div class="screen" data-screen="home">
+        <div class="home-header">
+          <div class="loc-row">📍 Home — Koramangala <span class="gray">▾</span></div>
+          <div class="search">🔍 Search for restaurants or dishes</div>
+        </div>
+        <div class="cat-row">
+          <div class="cat-pill">Biryani</div>
+          <div class="cat-pill">Pizza</div>
+          <div class="cat-pill">South Indian</div>
+          <div class="cat-pill">Rolls</div>
+          <div class="cat-pill">Desserts</div>
+        </div>
+        <div class="rest-list">
+          <div class="rest-card" onclick="go('restaurant')">
+            <div class="rest-img" style="background:#FFE3C7;">🍛</div>
+            <div class="rest-body">
+              <div class="n">Namma Kitchen</div>
+              <div class="m"><span class="rating">★ 4.4</span> · Biryani, North Indian · 28 min</div>
+            </div>
+          </div>
+          <div class="rest-card" onclick="go('restaurant')">
+            <div class="rest-img" style="background:#FFD9D6;">🍕</div>
+            <div class="rest-body">
+              <div class="n">Pizza Republic</div>
+              <div class="m"><span class="rating">★ 4.2</span> · Pizzas, Italian · 33 min</div>
+            </div>
+          </div>
+          <div class="rest-card" onclick="go('restaurant')">
+            <div class="rest-img" style="background:#D9F0E4;">🥗</div>
+            <div class="rest-body">
+              <div class="n">Green Bowl Co.</div>
+              <div class="m"><span class="rating">★ 4.6</span> · Salads, Healthy · 21 min</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex1"></div>
+        <div class="bottom-nav">
+          <div class="nav-item active"><div class="ic">🏠</div>Home</div>
+          <div class="nav-item" onclick="go('orders')"><div class="ic">🧾</div>Orders</div>
+          <div class="nav-item" onclick="go('profile')"><div class="ic">👤</div>Profile</div>
+        </div>
+      </div>
+
+      <!-- 5. RESTAURANT / CART -->
+      <div class="screen" data-screen="restaurant">
+        <div class="top-nav"><div class="back" onclick="go('home')">←</div><div class="title">Namma Kitchen</div></div>
+        <div class="px flex1">
+          <div class="cart-item"><div class="n">Hyderabadi Chicken Biryani</div><div class="p">₹259</div></div>
+          <div class="cart-item"><div class="n">Paneer Butter Masala</div><div class="p">₹219</div></div>
+          <div class="cart-item" style="border-bottom:none;"><div class="n">Butter Naan x2</div><div class="p">₹90</div></div>
+
+          <div style="margin-top:18px;">
+            <div class="summary-row"><span>Item total</span><span>₹568</span></div>
+            <div class="summary-row"><span>Delivery fee</span><span>₹29</span></div>
+            <div class="summary-row"><span>Taxes</span><span>₹31</span></div>
+            <div class="summary-row total"><span>To pay</span><span>₹628</span></div>
+          </div>
+        </div>
+        <div class="px" style="padding-bottom:24px;">
+          <button class="btn" onclick="openModal('locModal')">Proceed to checkout</button>
+        </div>
+
+        <!-- just-in-time location consent modal -->
+        <div class="modal-overlay" id="locModal">
+          <div class="modal-sheet">
+            <div class="ic-big">📍</div>
+            <h1 class="h" style="text-align:center;">Allow precise location?</h1>
+            <p class="sub" style="text-align:center;">We use this just for this delivery, to route your rider accurately. You can turn it off anytime in Privacy & Data.</p>
+            <button class="btn" onclick="closeModal('locModal'); go('confirmed')">Allow while using the app</button>
+            <div style="height:10px;"></div>
+            <button class="btn ghost" onclick="closeModal('locModal'); go('confirmed')">Not now</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. ORDER CONFIRMED -->
+      <div class="screen" data-screen="confirmed">
+        <div class="center-col">
+          <div class="big-check">✅</div>
+          <h1 class="h">Order placed!</h1>
+          <p class="sub">Namma Kitchen is preparing your order. Arriving in ~28 minutes.</p>
+        </div>
+        <div class="px" style="padding-bottom:24px;">
+          <button class="btn dark" onclick="go('home')">Back to home</button>
+        </div>
+      </div>
+
+      <!-- ORDERS (simple stub) -->
+      <div class="screen" data-screen="orders">
+        <div class="top-nav"><div class="title">Your orders</div></div>
+        <div class="px flex1">
+          <div class="rest-card" style="margin-top:6px;">
+            <div class="rest-body">
+              <div class="n">Namma Kitchen</div>
+              <div class="m">Delivered · ₹628 · Today, 8:14 PM</div>
+            </div>
+          </div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item" onclick="go('home')"><div class="ic">🏠</div>Home</div>
+          <div class="nav-item active"><div class="ic">🧾</div>Orders</div>
+          <div class="nav-item" onclick="go('profile')"><div class="ic">👤</div>Profile</div>
+        </div>
+      </div>
+
+      <!-- 7. PROFILE -->
+      <div class="screen" data-screen="profile">
+        <div class="top-nav"><div class="title">Profile</div></div>
+        <div class="profile-head">
+          <div class="avatar">PR</div>
+          <div>
+            <div style="font-weight:800; font-size:16px; color:var(--charcoal);">Priya Rao</div>
+            <div style="font-size:12.5px; color:var(--charcoal-soft);">+91 98765 43210</div>
+          </div>
+        </div>
+        <div class="flex1">
+          <div class="menu-item"><div class="ic">📍</div><div class="t">Addresses</div><div class="chev">›</div></div>
+          <div class="menu-item"><div class="ic">💳</div><div class="t">Payments</div><div class="chev">›</div></div>
+          <div class="menu-item" onclick="go('privacy')"><div class="ic">🛡️</div><div class="t">Privacy & Data <span class="new">New</span></div><div class="chev">›</div></div>
+          <div class="menu-item"><div class="ic">🎧</div><div class="t">Help & support</div><div class="chev">›</div></div>
+          <div class="menu-item" style="border-bottom:none;"><div class="ic">🚪</div><div class="t">Log out</div><div class="chev">›</div></div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item" onclick="go('home')"><div class="ic">🏠</div>Home</div>
+          <div class="nav-item" onclick="go('orders')"><div class="ic">🧾</div>Orders</div>
+          <div class="nav-item active"><div class="ic">👤</div>Profile</div>
+        </div>
+      </div>
+
+      <!-- 8. PRIVACY HUB -->
+      <div class="screen" data-screen="privacy">
+        <div class="top-nav"><div class="back" onclick="go('profile')">←</div><div class="title">Privacy & Data</div></div>
+        <div class="px flex1" style="padding-bottom:20px;">
+          <p class="sub">Manage what we use, see what we hold, and exercise your data rights — anytime.</p>
+
+          <div class="section-label">Your consent</div>
+          <div class="consent-card locked">
+            <div class="consent-row">
+              <div class="consent-icon">🛵</div>
+              <div class="consent-text"><div class="t">Order fulfilment <span class="badge">Required</span></div></div>
+              <div class="toggle on locked"><div class="knob"></div></div>
+            </div>
+          </div>
+          <div class="consent-card">
+            <div class="consent-row">
+              <div class="consent-icon">🎯</div>
+              <div class="consent-text"><div class="t">Personalisation</div></div>
+              <div class="toggle" id="tg2-personalisation" onclick="toggle(this)"><div class="knob"></div></div>
+            </div>
+          </div>
+          <div class="consent-card">
+            <div class="consent-row">
+              <div class="consent-icon">🔔</div>
+              <div class="consent-text"><div class="t">Marketing communications</div></div>
+              <div class="toggle" id="tg2-marketing" onclick="toggle(this)"><div class="knob"></div></div>
+            </div>
+          </div>
+
+          <div class="section-label">Your data</div>
+          <div class="data-row" onclick="openModal('downloadModal')">
+            <div class="ic">⬇️</div>
+            <div class="t"><div class="n">Download my data</div><div class="d">Get a copy of everything we hold about you</div></div>
+            <div class="chev">›</div>
+          </div>
+          <div class="data-row" onclick="openModal('correctModal')">
+            <div class="ic">✏️</div>
+            <div class="t"><div class="n">Correct my details</div><div class="d">Update anything that's inaccurate</div></div>
+            <div class="chev">›</div>
+          </div>
+          <div class="data-row danger" onclick="go('deleteConfirm')">
+            <div class="ic">🗑️</div>
+            <div class="t"><div class="n">Delete my account & data</div><div class="d">Permanently erase your account</div></div>
+            <div class="chev">›</div>
+          </div>
+
+          <div class="section-label">Consent history</div>
+          <div class="ledger">
+            <div class="ledger-item"><div class="n">Order fulfilment consent given</div><div class="d">12 Jun 2026 · Signup</div></div>
+            <div class="ledger-item"><div class="n">Personalisation turned off</div><div class="d">2 Jul 2026 · Privacy & Data</div></div>
+            <div class="ledger-item"><div class="n">Marketing communications given</div><div class="d">12 Jun 2026 · Signup</div></div>
+          </div>
+        </div>
+
+        <!-- download modal -->
+        <div class="modal-overlay" id="downloadModal">
+          <div class="modal-sheet">
+            <div class="ic-big">⬇️</div>
+            <h1 class="h" style="text-align:center;">Download your data</h1>
+            <p class="sub" style="text-align:center;">We'll prepare a full export of your data — profile, orders, location and consent history. You'll get a secure link by email within 7 days.</p>
+            <button class="btn" onclick="closeModal('downloadModal'); toast('Export requested — link coming to your email within 7 days.')">Request export</button>
+          </div>
+        </div>
+
+        <!-- correct modal -->
+        <div class="modal-overlay" id="correctModal">
+          <div class="modal-sheet">
+            <div class="ic-big">✏️</div>
+            <h1 class="h" style="text-align:center;">Correct my details</h1>
+            <p class="sub" style="text-align:left;">Name</p>
+            <input class="field" value="Priya Rao" />
+            <p class="sub" style="text-align:left; margin-top:-6px;">Email</p>
+            <input class="field" value="priya.rao@email.com" />
+            <button class="btn" onclick="closeModal('correctModal'); toast('Details updated.')">Save changes</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 9. DELETE CONFIRM -->
+      <div class="screen" data-screen="deleteConfirm">
+        <div class="top-nav"><div class="back" onclick="go('privacy')">←</div><div class="title">Delete account & data</div></div>
+        <div class="px flex1">
+          <p class="sub">This permanently deletes your Swiggy account and all associated data — orders, addresses, payment info and preferences.</p>
+          <div class="consent-card locked">
+            <div style="font-size:13px; color:var(--charcoal-soft); line-height:1.6;">
+              <b style="color:var(--charcoal);">What happens next:</b><br/>
+              • Acknowledged within 48 hours<br/>
+              • Any active orders will complete first<br/>
+              • Account fully erased within 30 days<br/>
+              • This can't be undone after the window closes
+            </div>
+          </div>
+        </div>
+        <div class="px" style="padding-bottom:24px;">
+          <button class="btn danger" onclick="go('deleteRequested')">Confirm deletion</button>
+          <div style="height:10px;"></div>
+          <button class="btn ghost" onclick="go('privacy')">Cancel</button>
+        </div>
+      </div>
+
+      <!-- 10. DELETE REQUESTED / TIMELINE -->
+      <div class="screen" data-screen="deleteRequested">
+        <div class="top-nav"><div class="title">Deletion requested</div></div>
+        <div class="px flex1" style="padding-top:10px;">
+          <p class="sub">We've received your request. Here's what to expect.</p>
+          <div class="stepper">
+            <div class="step"><div class="dot">✓</div><div class="lbl">Requested<br/>Today</div></div>
+            <div class="step-line pending"></div>
+            <div class="step pending"><div class="dot">2</div><div class="lbl">Processing<br/>Within 48h</div></div>
+            <div class="step-line pending"></div>
+            <div class="step pending"><div class="dot">3</div><div class="lbl">Erased<br/>Within 30 days</div></div>
+          </div>
+          <div class="consent-card">
+            <div style="font-size:13px; color:var(--charcoal-soft); line-height:1.6;">
+              You'll get an email confirmation at each stage. If you place a new order before erasure completes, this request will be cancelled automatically.
+            </div>
+          </div>
+        </div>
+        <div class="px" style="padding-bottom:24px;">
+          <button class="btn dark" onclick="go('profile')">Back to profile</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+</div>
+
+<script>
+  function go(name){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelector('.screen[data-screen="'+name+'"]').classList.add('active');
+    document.getElementById('app').scrollTop = 0;
+  }
+  function toggle(el){
+    if (el.classList.contains('locked')) return;
+    el.classList.toggle('on');
+    // mirror state between signup consent screen and privacy hub if same control exists
+    var id = el.id;
+    var pairMap = {
+      'tg-personalisation':'tg2-personalisation',
+      'tg-marketing':'tg2-marketing',
+      'tg2-personalisation':'tg-personalisation',
+      'tg2-marketing':'tg-marketing'
+    };
+    if (pairMap[id]) {
+      var mirror = document.getElementById(pairMap[id]);
+      if (mirror) mirror.classList.toggle('on', el.classList.contains('on'));
+    }
+  }
+  function openModal(id){ document.getElementById(id).classList.add('show'); }
+  function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+  var toastTimer;
+  function toast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+</script>
+
+</body>
+</html>
